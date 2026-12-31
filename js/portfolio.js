@@ -1,54 +1,3 @@
-const themes = { dark: '#111820', light: '#ffffff' };
-  const root = document.documentElement;
-  const themeSelect = document.querySelector('#theme-select');
-  const themeColor = document.querySelector('meta[name="theme-color"]');
-  function applyTheme(theme) {
-    root.dataset.theme = theme;
-    themeSelect.value = theme;
-    themeColor.content = themes[theme];
-    const resumeLink = document.querySelector('.resume a[data-theme-link]');
-    if (resumeLink) resumeLink.href = 'resume.html?theme=' + theme;
-  }
-
-  applyTheme(root.dataset.theme || 'dark');
-  themeSelect.addEventListener('change', () => {
-    applyTheme(themeSelect.value);
-    try { localStorage.setItem('andi-theme', themeSelect.value); } catch {}
-  });
-
-  const languageSelect = document.querySelector('#language-select');
-  const localizedItems = [
-    ...Array.from(document.querySelectorAll('[data-es]'), (node) => ({
-      node, en: node.textContent, es: node.dataset.es,
-    })),
-    ...Array.from(document.querySelectorAll('[data-es-label], [data-es-content]'), (node) => {
-      const attribute = node.hasAttribute('data-es-label') ? 'aria-label' : 'content';
-      return {
-        node, attribute, en: node.getAttribute(attribute),
-        es: node.dataset.esLabel ?? node.dataset.esContent,
-      };
-    }),
-  ];
-
-  function setLanguage(language) {
-    const selected = language === 'es' ? 'es' : 'en';
-    root.lang = selected;
-    languageSelect.value = selected;
-    for (const item of localizedItems) {
-      if (item.attribute) item.node.setAttribute(item.attribute, item[selected]);
-      else item.node.textContent = item[selected];
-    }
-    document.dispatchEvent(new CustomEvent('andi:language', { detail: selected }));
-  }
-
-  let savedLanguage;
-  try { savedLanguage = localStorage.getItem('andi-language'); } catch {}
-  setLanguage(savedLanguage);
-  languageSelect.addEventListener('change', () => {
-    setLanguage(languageSelect.value);
-    try { localStorage.setItem('andi-language', languageSelect.value); } catch {}
-  });
-
   const photo = document.querySelector('#hero-photo');
   photo.addEventListener('load', () => { photo.hidden = false; });
   photo.src = 'mypic.jpeg';
@@ -57,8 +6,8 @@ const themes = { dark: '#111820', light: '#ffffff' };
   const updateNavigation = () => {
     for (const link of navLinks) {
       const target = document.getElementById(location.hash.slice(1));
-      const inCatalog = link.hash === '#projects' && target?.closest('#all-projects');
-      if (link.hash === location.hash || inCatalog) link.setAttribute('aria-current', 'location');
+      const inProjects = link.hash === '#projects' && target?.closest('#projects');
+      if (link.hash === location.hash || inProjects) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     }
   };
@@ -66,8 +15,6 @@ const themes = { dark: '#111820', light: '#ffffff' };
   updateNavigation();
 
   const header = document.querySelector('.header');
-  const toolkitSection = document.querySelector('#toolkit');
-  const toolkitLink = document.querySelector('.nav a[href="#toolkit"]');
   const main = document.querySelector('main');
   let previousHeaderBottom = null;
 
@@ -80,41 +27,12 @@ const themes = { dark: '#111820', light: '#ffffff' };
     return bottom;
   }
 
-  function goToToolkit(focusTitle) {
-    header.classList.add('is-past-portrait');
-    const offset = measureHeader();
-    window.scrollTo({
-      top: window.scrollY + toolkitSection.getBoundingClientRect().top - offset,
-      behavior: 'instant'
-    });
-    if (focusTitle) document.querySelector('#toolkit-title').focus({ preventScroll: true });
-    document.dispatchEvent(new CustomEvent('andi:toolkit-entry'));
-  }
-
-  toolkitLink.addEventListener('click', event => {
-    if (event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    if (location.hash !== '#toolkit') {
-      try { history.pushState(null, '', '#toolkit'); }
-      catch { location.hash = 'toolkit'; return; }
-    }
-    updateNavigation();
-    goToToolkit(true);
-  });
-
-  function alignToolkitHash() {
-    if (location.hash === '#toolkit') goToToolkit(false);
-  }
-
-  window.addEventListener('hashchange', alignToolkitHash);
-  window.addEventListener('load', alignToolkitHash);
-
   function setupScrollEffects() {
     const portrait = document.querySelector('.hero-art');
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const blocks = document.querySelectorAll(
-      '#about-title, .about-inner > p:first-of-type, #projects-title, #catalog-title, ' +
-      '#toolkit-title, #contact-title, .project-list article, .catalog-grid article, .contact-links a'
+      '#about-title, .about-inner > p:first-of-type, #projects-title, ' +
+      '#contact-title, .project-list article, .contact-links a'
     );
     const entered = new Set();
     let previousY = window.scrollY;
